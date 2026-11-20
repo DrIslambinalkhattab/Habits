@@ -103,6 +103,13 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--ac);outline-off
 .tabs button,.sb,.pb{display:inline-flex;align-items:center;justify-content:center;gap:8px}.tabs svg{font-size:13px;pointer-events:none}.st button svg{font-size:11px;pointer-events:none}.sb svg{font-size:14px}
 @media (max-width:620px){.tabs svg{display:none}}
 .panel{width:100%;max-width:1040px;align-self:center}
+/* وضع ملء الشاشة: الساعة فقط */
+.fs header,.fs .tabs,.fs .panel,.fs .keys,.fs .lbl,.fs .bar,.fs .ctl{display:none!important}
+.fs body::before,.fs body::after{opacity:.07}
+.fs .app{max-width:none;min-height:100vh;min-height:100dvh;padding:0;gap:0;justify-content:center}
+.fs .stage{background:none;border:0;box-shadow:none;backdrop-filter:none;padding:0;gap:0;width:100%}
+.fs .clock{--w:min(13vw,24vh)}.fs .clock.nh{--w:min(20vw,30vh)}
+.fs,.fs *{cursor:none}.fs.mv,.fs.mv *{cursor:default}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/js/all.min.js" crossorigin="anonymous" defer></script>
 </head>
@@ -111,6 +118,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--ac);outline-off
 <header>
   <div class="brand"><i></i>وقتي</div>
   <div class="tools">
+    <button class="ib" id="fsb" title="ملء الشاشة (F)" aria-label="ملء الشاشة"><i class="fa-solid fa-expand"></i></button>
     <button class="ib" id="th" title="الوضع الليلي / النهاري" aria-label="تبديل الوضع"><i class="fa-solid fa-circle-half-stroke"></i></button>
   </div>
 </header>
@@ -150,7 +158,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--ac);outline-off
     <div class="cu"><input id="cm" type="number" min="1" max="999" placeholder="دقائق"><button class="sb" id="cs" style="height:40px;padding:0 18px;border-radius:12px;font-size:14px">ضبط</button></div></div>
 </section>
 
-<p class="keys"><kbd>Space</kbd> تشغيل/إيقاف <kbd>R</kbd> إعادة <kbd>L</kbd> لفّة/تخطّي <kbd>1-4</kbd> الأوضاع</p>
+<p class="keys"><kbd>Space</kbd> تشغيل/إيقاف <kbd>R</kbd> إعادة <kbd>L</kbd> لفّة/تخطّي <kbd>1-4</kbd> الأوضاع <kbd>F</kbd> ملء الشاشة</p>
 </div>
 
 <script>
@@ -251,8 +259,16 @@ $('#go').onclick=toggle;$('#rs').onclick=reset;$('#x2').onclick=x2;
 $('#th').onclick=()=>{const r=document.documentElement,dk=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches;r.dataset.theme=dk?'light':'dark';save()};
 addEventListener('keydown',e=>{if(e.target.matches('input,button'))return;const k=e.key.toLowerCase();
  if(k===' '){e.preventDefault();toggle()}else if(k==='r')reset();else if(k==='l')x2();
+ else if(k==='f')toggleFs();else if(k==='escape')root.removeAttribute('data-fsm'),fsSync();
  else if('1234'.includes(k)&&k)setMode(['clock','pomo','sw','cd'][k-1])});
-addEventListener('resize',()=>setMode(S.mode));
+const root=document.documentElement;
+const fsOn=()=>!!document.fullscreenElement||root.hasAttribute('data-fsm')||matchMedia('(display-mode:fullscreen)').matches||(innerHeight>=screen.height-2&&innerWidth>=screen.width-2&&screen.width>900);
+function fsSync(){const on=fsOn();root.classList.toggle('fs',on);$('#fsb').innerHTML='<i class="fa-solid fa-'+(on?'compress':'expand')+'"></i>';setMode(S.mode)}
+function toggleFs(){if(document.fullscreenElement)document.exitFullscreen();else if(root.requestFullscreen)root.requestFullscreen().catch(()=>{});else{root.toggleAttribute('data-fsm');fsSync()}}
+$('#fsb').onclick=()=>{toggleFs();$('#fsb').blur()};$('#clock').ondblclick=toggleFs;
+document.addEventListener('fullscreenchange',fsSync);
+let mvT;addEventListener('mousemove',()=>{root.classList.add('mv');clearTimeout(mvT);mvT=setTimeout(()=>root.classList.remove('mv'),2000)});
+addEventListener('resize',fsSync);
 sets();laps();setMode('clock');setInterval(tick,200);
 document.fonts&&document.fonts.ready.then(()=>setMode(S.mode));
 </script>
